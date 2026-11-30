@@ -42,7 +42,7 @@ resources:
     cpu: 500m
     memory: 512Mi
   requests:
-    cpu: 15m
+    cpu: 50m
     memory: 150Mi
 image:
   repository: IMAGE_REGISTRY
