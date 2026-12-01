@@ -6,8 +6,6 @@ targetAverageUtilization: 100
 resources:
   limits:
     cpu: "1"
-  requests:
-    cpu: 55m
 gateway:
   enabled: true
   hostnames:
