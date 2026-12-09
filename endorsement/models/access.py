@@ -4,6 +4,7 @@
 import json
 
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 from django_prometheus.models import ExportModelOperationsMixin
 
@@ -86,24 +87,25 @@ class AccessRight(ExportModelOperationsMixin('access_right'), models.Model):
 
 class AccessRecordManager(RecordManagerBase):
     def get_access(self, accessor=None, accessee=None):
-        params = {
-            'is_deleted__isnull': True
-        }
+        """
+        Returns a specific AccessRecord for a given accessee/accessor pair,
+        or queryset of AccessRecords for the given accessor and/or accessee list
+        """
+        query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
 
         if accessor:
-            params['accessor'] = accessor
+            query &= Q(accessor=accessor)
 
         if accessee:
             if isinstance(accessee, list):
-                params['accessee_id__in'] = [a.id for a in accessee]
+                query &= Q(accessee_id__in=[a.id for a in accessee])
             else:
-                params['accessee'] = accessee
+                query &= Q(accessee=accessee)
 
-        if 'accessor' in params and 'accessee' in params:
-            return super().get(**params)
+                if accessor:
+                    return super().get(query)
 
-        return super().get_queryset().filter(
-            **params)
+        return super().get_queryset().filter(query)
 
     def get_access_for_accessor(self, accessor):
         return self.get_access(accessor, None)
