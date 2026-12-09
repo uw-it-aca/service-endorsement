@@ -87,6 +87,10 @@ class AccessRight(ExportModelOperationsMixin('access_right'), models.Model):
 
 class AccessRecordManager(RecordManagerBase):
     def get_access(self, accessor=None, accessee=None):
+        """
+        Returns a specific AccessRecord for a given accessee/accessor pair,
+        or queryset of AccessRecords for the given accessor and/or accessee list
+        """
         query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
 
         if accessor:
@@ -98,8 +102,8 @@ class AccessRecordManager(RecordManagerBase):
             else:
                 query &= Q(accessee=accessee)
 
-        if 'accessor' in params and 'accessee' in params:
-            return super().get(query)
+                if accessor:
+                    return super().get(query)
 
         return super().get_queryset().filter(query)
 
