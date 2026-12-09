@@ -7,6 +7,7 @@ import random
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django_prometheus.models import ExportModelOperationsMixin
@@ -111,23 +112,21 @@ class EndorseeEmail(
 class EndorsementRecordManager(RecordManagerBase):
     def get_endorsement(self, endorser=None, endorsee=None,
                         category_code=None):
-        params = {
-            'is_deleted__isnull': True
-        }
+        query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
 
         if endorser:
-            params['endorser'] = endorser
+            query &= Q(endorser=endorser)
 
         if endorsee:
-            params['endorsee'] = endorsee
+            query &= Q(endorsee=endorsee)
 
         if category_code:
-            params['category_code'] = category_code
+            query &= Q(category_code=category_code)
 
-        if 'endorser' in params and 'endorsee' in params:
-            return super().get(**params)
+        if endorser and endorsee:
+            return super().get(query)
 
-        return super().get_queryset().filter(**params)
+        return super().get_queryset().filter(query)
 
     def get_endorsements_for_endorser(self, endorser, category_code=None):
         return self.get_endorsement(endorser, None, category_code)

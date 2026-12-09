@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 from django_prometheus.models import ExportModelOperationsMixin
 
@@ -162,29 +163,29 @@ class SharedDrive(ExportModelOperationsMixin("shared_drive"), models.Model):
 
 class SharedDriveRecordManager(RecordManagerBase):
     def get_member_drives(self, member_netid, drive_id=None):
-        parms = {
-            "shared_drive__members__member__netid": member_netid,
-            "is_deleted__isnull": True,
-        }
+        query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
+        query &= Q(shared_drive__members__member__netid=member_netid)
 
         if drive_id:
-            parms["shared_drive__drive_id"] = drive_id
+            query &= Q(shared_drive__drive_id=drive_id)
 
-        return self.filter(**parms).order_by('shared_drive__drive_name')
+        return self.filter(query).order_by('shared_drive__drive_name')
 
     def get_record_by_drive_id(self, drive_id):
-        return self.get(
-            shared_drive__drive_id=drive_id, is_deleted__isnull=True
-        )
+        query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
+        query &= Q(shared_drive__drive_id=drive_id)
+
+        return self.get(query)
 
     def get_over_quota_non_subscribed(self):
+        query = (Q(is_deleted__isnull=True) | Q(is_deleted=False))
+        query &= Q(datetime_over_quota_emailed__isnull=True)
+        query &= Q(subscription__isnull=True)
+
         quota = shared_drive_subsidized_quota()
-        return self.filter(
-            datetime_over_quota_emailed__isnull=True,
-            shared_drive__drive_quota__quota_limit__gt=quota,
-            subscription__isnull=True,
-            is_deleted__isnull=True,
-        )
+        query &= Q(shared_drive__drive_quota__quota_limit__gt=quota)
+
+        return self.filter(query)
 
 
 class SharedDriveRecord(
